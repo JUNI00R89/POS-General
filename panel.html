@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel del Dueño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#F5F4F0; --surface:#fff; --surface2:#F0EEE9;
+  --border:#E0DDD6; --border2:#CBC8BF;
+  --text:#1A1916; --text2:#6B6860; --text3:#A8A59E;
+  --accent:#2D6A4F; --accent2:#1B4332; --accent-lt:#D8F3DC;
+  --red:#C0392B; --red-bg:#FDEDEC;
+  --topbar:#1A1916;
+  --mono:'JetBrains Mono',monospace;
+  --sans:'DM Sans',sans-serif;
+  --r:6px; --r2:10px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* TOPBAR */
+.topbar{height:56px;background:var(--topbar);display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:16px;position:sticky;top:0;z-index:50}
+.brand{font-family:var(--mono);font-weight:700;font-size:13px;color:#fff;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+.brand-tag{background:var(--accent);color:#fff;font-size:10px;padding:2px 7px;border-radius:3px;font-weight:600;letter-spacing:.06em}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.tb-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#ccc;font-family:var(--sans);font-size:12px;font-weight:500;padding:6px 14px;border-radius:var(--r);cursor:pointer;transition:all .15s}
+.tb-btn:hover{background:rgba(255,255,255,.16);color:#fff}
+.tb-btn.accent{background:var(--accent);border-color:var(--accent2);color:#fff}
+.period-group{display:flex;gap:3px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:3px}
+.period-btn{padding:4px 12px;border-radius:4px;border:none;background:transparent;color:#aaa;font-family:var(--sans);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s}
+.period-btn:hover{color:#fff}
+.period-btn.active{background:var(--accent);color:#fff}
+
+/* LAYOUT */
+.page{max-width:1400px;margin:0 auto;padding:28px 24px}
+.section-title{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:20px;display:flex;flex-direction:column;gap:6px;transition:box-shadow .15s}
+.kpi-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.07)}
+.kpi-label{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)}
+.kpi-value{font-family:var(--mono);font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--accent2)}
+.kpi-sub{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px}
+.kpi-delta{font-weight:600;font-size:11px}
+.kpi-delta.up{color:#16a34a}
+.kpi-delta.dn{color:var(--red)}
+.kpi-icon{width:36px;height:36px;border-radius:8px;background:var(--accent-lt);display:flex;align-items:center;justify-content:center;font-size:16px;align-self:flex-start;margin-bottom:4px}
+
+/* GRID PRINCIPAL */
+.main-grid{display:grid;grid-template-columns:1fr 340px;gap:16px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:22px}
+
+/* GRÁFICA */
+.chart-wrap{height:180px;display:flex;align-items:flex-end;gap:2px;position:relative;padding-bottom:22px}
+.chart-labels-y{position:absolute;left:0;top:0;bottom:22px;display:flex;flex-direction:column;justify-content:space-between;width:52px}
+.chart-labels-y span{font-family:var(--mono);font-size:9px;color:var(--text3);text-align:right;padding-right:8px}
+.chart-bars{flex:1;display:flex;align-items:flex-end;gap:2px;padding-left:58px;height:100%}
+.chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;cursor:pointer}
+.chart-bar{width:100%;border-radius:3px 3px 0 0;transition:height .4s ease,opacity .15s;min-height:0}
+.chart-bar-wrap:hover .chart-bar{opacity:.8}
+.chart-bar-wrap .bar-tip{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--text);color:#fff;font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:3px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:10}
+.chart-bar-wrap:hover .bar-tip{opacity:1}
+.chart-x-label{position:absolute;bottom:0;font-family:var(--mono);font-size:8px;color:var(--text3);left:50%;transform:translateX(-50%);white-space:nowrap}
+.chart-grid{position:absolute;left:58px;right:0;top:0;bottom:22px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.chart-grid-line{border-top:1px dashed var(--border);width:100%}
+
+/* TOP PRODUCTOS */
+.prod-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.prod-row:last-child{border-bottom:none}
+.prod-rank{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text3);width:18px;text-align:center;flex-shrink:0}
+.prod-rank.top{color:var(--accent);font-size:13px}
+.prod-info{flex:1;min-width:0}
+.prod-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod-bar-wrap{height:4px;background:var(--border);border-radius:2px;margin-top:3px;overflow:hidden}
+.prod-bar-fill{height:100%;border-radius:2px;background:var(--accent)}
+.prod-stats{text-align:right;flex-shrink:0}
+.prod-rev{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent2)}
+.prod-qty{font-family:var(--mono);font-size:10px;color:var(--text3)}
+
+/* CATEGORÍAS */
+.cat-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.cat-row:last-child{border-bottom:none}
+.cat-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.cat-info{flex:1}
+.cat-name{font-size:12px;font-weight:500}
+.cat-pct{font-size:10px;color:var(--text3);font-family:var(--mono)}
+.cat-rev{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--text2);text-align:right;flex-shrink:0}
+
+/* BOTTOM GRID */
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+
+/* TABLA VENTAS */
+.sales-table{width:100%;border-collapse:collapse}
+.sales-table th{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:8px 12px;text-align:left;border-bottom:2px solid var(--border);background:var(--surface2)}
+.sales-table td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle}
+.sales-table tr:last-child td{border-bottom:none}
+.sales-table tr:hover td{background:var(--surface2)}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;font-family:var(--mono)}
+.badge-ok{background:var(--accent-lt);color:var(--accent2)}
+.badge-save{background:#FFF3CD;color:#856404}
+
+/* HORARIO HEATMAP */
+.heatmap-grid{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:6px}
+.heat-cell{height:28px;border-radius:2px;position:relative;cursor:default;transition:opacity .15s}
+.heat-cell:hover{opacity:.8}
+.heatmap-labels{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:3px}
+.heat-label{font-family:var(--mono);font-size:7px;color:var(--text3);text-align:center}
+
+/* RESUMEN EXPORTAR */
+.export-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:500;z-index:999;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;font-family:var(--mono)}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.ok{background:var(--accent);color:#fff}
+.toast.err{background:var(--red);color:#fff}
+.toast.info{background:var(--text);color:#fff}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.main-grid{grid-template-columns:1fr}.bottom-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}.heatmap-grid,.heatmap-labels{grid-template-columns:repeat(12,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span id="biz-name">CARGANDO...</span>
+    <span class="brand-tag">PANEL DUEÑO</span>
+  </div>
+  <div class="topbar-right">
+    <div class="period-group">
+      <button class="period-btn active" onclick="setPeriod('today')"  id="pbtn-today">Hoy</button>
+      <button class="period-btn"        onclick="setPeriod('week')"   id="pbtn-week">Semana</button>
+      <button class="period-btn"        onclick="setPeriod('month')"  id="pbtn-month">Mes</button>
+      <button class="period-btn"        onclick="setPeriod('all')"    id="pbtn-all">Todo</button>
+    </div>
+    <button class="tb-btn" onclick="exportCSV()">↓ Exportar CSV</button>
+    <button class="tb-btn accent" onclick="window.close()">← Volver al POS</button>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- FECHA DEL PERÍODO -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <div>
+      <h1 style="font-size:20px;font-weight:700;margin-bottom:2px">Panel de ventas</h1>
+      <div id="period-label" style="font-size:12px;color:var(--text3);font-family:var(--mono)"></div>
+    </div>
+    <div style="font-family:var(--mono);font-size:11px;color:var(--text3)" id="last-updated"></div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis" id="kpis-grid"></div>
+
+  <!-- GRÁFICA + CATEGORÍAS -->
+  <div class="main-grid">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div class="section-title" style="margin-bottom:0" id="chart-title">Ventas por hora</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--text3)" id="chart-total"></div>
+      </div>
+      <div class="chart-wrap" id="chart-wrap">
+        <div class="chart-labels-y" id="chart-labels-y"></div>
+        <div class="chart-grid" id="chart-grid"></div>
+        <div class="chart-bars" id="chart-bars"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Por categoría</div>
+      <div id="cats-breakdown"></div>
+    </div>
+  </div>
+
+  <!-- TOP PRODUCTOS + HORARIO PICO -->
+  <div class="bottom-grid">
+    <div class="card">
+      <div class="section-title">Top productos</div>
+      <div id="top-prods"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Actividad por hora del día</div>
+      <div class="heatmap-grid" id="heatmap"></div>
+      <div class="heatmap-labels" id="heatmap-labels"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+        <div style="font-size:10px;color:var(--text3)">Menos</div>
+        <div style="display:flex;gap:2px">
+          <div style="width:12px;height:12px;border-radius:2px;background:var(--border)"></div>
+          <div style="width:12px;height:12px;border-radius:2px;background:var(--accent);opacity:.25"></div>
+          <div style="width:12px;height:12px;border-radius:2px;background:var(--accent);opacity:.5"></div>
+          <div style="width:12px;height:12px;border-radius:2px;background:var(--accent);opacity:.75"></div>
+          <div style="width:12px;height:12px;border-radius:2px;background:var(--accent)"></div>
+        </div>
+        <div style="font-size:10px;color:var(--text3)">Más</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL COMPLETO -->
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+      <div class="section-title" style="margin-bottom:0">Todas las transacciones</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" id="search-sales" placeholder="Buscar cliente o producto..." 
+          style="padding:6px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;font-family:var(--sans);background:var(--surface2);color:var(--text);outline:none;width:220px"
+          oninput="renderSalesTable()">
+        <select id="sort-sales" style="padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;font-family:var(--sans);background:var(--surface2);color:var(--text);outline:none" onchange="renderSalesTable()">
+          <option value="newest">Más reciente primero</option>
+          <option value="oldest">Más antiguo primero</option>
+          <option value="highest">Mayor monto primero</option>
+          <option value="lowest">Menor monto primero</option>
+        </select>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="sales-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Cliente</th>
+            <th>Fecha</th>
+            <th>Productos</th>
+            <th>Recibido</th>
+            <th>Cambio</th>
+            <th>Total</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="sales-tbody"></tbody>
+      </table>
+      <div id="sales-empty" style="display:none;padding:30px;text-align:center;color:var(--text3);font-size:13px">Sin ventas en este período</div>
+    </div>
+    <div id="sales-pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ════════════════════════════
+   CARGAR DATOS DESDE LOCALSTORAGE (COMPARTIDO CON POS)
+════════════════════════════ */
+var DB_KEY = 'pos_universal_v1';
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY)) || {}; }
+  catch(e) { return {}; }
+}
+
+var state = loadState();
+var _period = 'today';
+var _page   = 1;
+var PAGE_SIZE = 15;
+
+/* ════════════════════════════
+   HELPERS
+════════════════════════════ */
+function fmt(n) {
+  var v = Math.round(Number(n));
+  var sep = (state.config||{}).sep || 'co';
+  return sep === 'co' ? v.toLocaleString('es-CO') : v.toLocaleString('en-US');
+}
+function cur() { return (state.config||{}).currency || '$'; }
+function fmtFull(n) { return cur() + fmt(n); }
+
+function periodSales() {
+  var sales = (state.sales || []);
+  var now      = new Date();
+  var today    = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var weekAgo  = today - 6 * 86400000;
+  var monthAgo = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  return sales.filter(function(s) {
+    if (_period === 'today') return s.ts >= today;
+    if (_period === 'week')  return s.ts >= weekAgo;
+    if (_period === 'month') return s.ts >= monthAgo;
+    return true;
+  });
+}
+
+function periodLabel() {
+  var now = new Date();
+  if (_period === 'today')  return 'Hoy, ' + now.toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long'});
+  if (_period === 'week')   return 'Últimos 7 días';
+  if (_period === 'month')  return now.toLocaleDateString('es-CO', {month:'long', year:'numeric'});
+  return 'Desde el inicio';
+}
+
+var _toastT;
+function toast(msg, type) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + (type||'info');
+  clearTimeout(_toastT);
+  _toastT = setTimeout(function(){ el.classList.remove('show'); }, 2800);
+}
+
+/* ════════════════════════════
+   PERÍODO
+════════════════════════════ */
+function setPeriod(p) {
+  _period = p;
+  _page   = 1;
+  ['today','week','month','all'].forEach(function(x) {
+    document.getElementById('pbtn-' + x).classList.toggle('active', x === p);
+  });
+  renderAll();
+}
+
+/* ════════════════════════════
+   RENDER PRINCIPAL
+════════════════════════════ */
+function renderAll() {
+  state = loadState(); // Refrescar datos del localStorage
+  document.getElementById('biz-name').textContent = ((state.config||{}).name || 'Mi Negocio').toUpperCase();
+  document.getElementById('period-label').textContent = periodLabel();
+  document.getElementById('last-updated').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-CO');
+  applyTheme();
+  renderKPIs();
+  renderChart();
+  renderCats();
+  renderTopProds();
+  renderHeatmap();
+  renderSalesTable();
+}
+
+/* ════════════════════════════
+   APLICAR TEMA DESDE CONFIG
+════════════════════════════ */
+function applyTheme() {
+  var c  = state.config || {};
+  var r  = document.documentElement.style;
+  var accent  = c.accent  || '#2D6A4F';
+  var bg      = c.bg      || '#F5F4F0';
+  var topbar  = c.topbar  || '#1A1916';
+  var dark    = c.dark    || false;
+
+  var accent2 = darken(accent, 20);
+  var aRgb    = hexToRgb(accent);
+  var accentLt = '#' + aRgb.map(function(c){ return Math.min(255,Math.round(c*.15+240*.85)).toString(16).padStart(2,'0'); }).join('');
+
+  if (dark) {
+    r.setProperty('--bg',       bg);
+    r.setProperty('--surface',  lighten(bg,16));
+    r.setProperty('--surface2', lighten(bg,10));
+    r.setProperty('--border',   lighten(bg,28));
+    r.setProperty('--border2',  lighten(bg,38));
+    r.setProperty('--text',     '#F0F0F0');
+    r.setProperty('--text2',    '#A0A0A0');
+    r.setProperty('--text3',    '#606060');
+  } else {
+    r.setProperty('--bg',       bg);
+    r.setProperty('--surface',  '#fff');
+    r.setProperty('--surface2', darken(bg,8));
+    r.setProperty('--border',   darken(bg,18));
+    r.setProperty('--border2',  darken(bg,28));
+    r.setProperty('--text',     '#1A1916');
+    r.setProperty('--text2',    '#6B6860');
+    r.setProperty('--text3',    '#A8A59E');
+  }
+  r.setProperty('--accent',    accent);
+  r.setProperty('--accent2',   accent2);
+  r.setProperty('--accent-lt', accentLt);
+  r.setProperty('--topbar',    topbar);
+}
+
+function lighten(hex, a) {
+  return '#' + hexToRgb(hex).map(function(c){ return Math.min(255,c+a).toString(16).padStart(2,'0'); }).join('');
+}
+function darken(hex, a) {
+  return '#' + hexToRgb(hex).map(function(c){ return Math.max(0,c-a).toString(16).padStart(2,'0'); }).join('');
+}
+function hexToRgb(hex) {
+  return [1,3,5].map(function(i){ return parseInt(hex.slice(i,i+2),16); });
+}
+
+/* ════════════════════════════
+   KPIs
+════════════════════════════ */
+function renderKPIs() {
+  var sales   = periodSales();
+  var total   = sales.reduce(function(a,s){ return a+s.total; }, 0);
+  var count   = sales.length;
+  var avg     = count ? total/count : 0;
+  var units   = sales.reduce(function(a,s){ return a+s.items.reduce(function(b,i){ return b+i.qty; },0); },0);
+
+  // Calcular cambio respecto período anterior
+  var allSales = state.sales || [];
+  var now   = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var prevTotal = 0, prevCount = 0;
+  if (_period === 'today') {
+    var yesterday = today - 86400000;
+    var ps = allSales.filter(function(s){ return s.ts >= yesterday && s.ts < today; });
+    prevTotal = ps.reduce(function(a,s){ return a+s.total; },0);
+    prevCount = ps.length;
+  } else if (_period === 'week') {
+    var prevWeekStart = today - 13*86400000;
+    var prevWeekEnd   = today - 7*86400000;
+    var ps2 = allSales.filter(function(s){ return s.ts >= prevWeekStart && s.ts < prevWeekEnd; });
+    prevTotal = ps2.reduce(function(a,s){ return a+s.total; },0);
+    prevCount = ps2.length;
+  } else if (_period === 'month') {
+    var prevM = new Date(now.getFullYear(), now.getMonth()-1, 1).getTime();
+    var prevME = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    var ps3 = allSales.filter(function(s){ return s.ts >= prevM && s.ts < prevME; });
+    prevTotal = ps3.reduce(function(a,s){ return a+s.total; },0);
+    prevCount = ps3.length;
+  }
+
+  function deltaHtml(cur, prev) {
+    if (!prev) return '';
+    var d = ((cur - prev) / prev * 100).toFixed(1);
+    var cls = d >= 0 ? 'up' : 'dn';
+    return '<span class="kpi-delta ' + cls + '">' + (d >= 0 ? '▲' : '▼') + ' ' + Math.abs(d) + '%</span>';
+  }
+
+  var kpis = [
+    { icon:'💰', label:'Total vendido',   val:fmtFull(total),  sub: deltaHtml(total,prevTotal) + ' vs período anterior' },
+    { icon:'🧾', label:'Transacciones',   val:count,            sub: deltaHtml(count,prevCount) + ' vs período anterior' },
+    { icon:'📊', label:'Ticket promedio', val:fmtFull(avg),     sub: count + ' ventas procesadas' },
+    { icon:'📦', label:'Unidades',        val:units,            sub: (state.products||[]).length + ' productos en catálogo' },
+  ];
+
+  document.getElementById('kpis-grid').innerHTML = kpis.map(function(k) {
+    return '<div class="kpi-card">' +
+      '<div class="kpi-icon">' + k.icon + '</div>' +
+      '<div class="kpi-label">' + k.label + '</div>' +
+      '<div class="kpi-value">' + k.val + '</div>' +
+      '<div class="kpi-sub">' + k.sub + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* ════════════════════════════
+   GRÁFICA
+════════════════════════════ */
+function renderChart() {
+  var sales = periodSales();
+  var buckets, labelFn, groupFn, title;
+
+  if (_period === 'today') {
+    title   = 'Ventas por hora (hoy)';
+    buckets = Array(24).fill(0);
+    groupFn = function(s){ return new Date(s.ts).getHours(); };
+    labelFn = function(i){ return i%4===0 ? i+'h' : ''; };
+  } else if (_period === 'week') {
+    title   = 'Ventas por día (últimos 7 días)';
+    buckets = Array(7).fill(0);
+    var dayNames = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    var t0 = new Date(); t0.setHours(0,0,0,0);
+    groupFn = function(s){ return Math.min(6, Math.max(0, Math.floor((s.ts - t0.getTime() + 7*86400000) / 86400000) % 7)); };
+    var days = Array(7).fill(0).map(function(_,i){ var d=new Date(); d.setDate(d.getDate()-(6-i)); return dayNames[d.getDay()]; });
+    labelFn = function(i){ return days[i]; };
+  } else if (_period === 'month') {
+    var dim = new Date(new Date().getFullYear(), new Date().getMonth()+1, 0).getDate();
+    title   = 'Ventas por día (' + new Date().toLocaleDateString('es-CO',{month:'long'}) + ')';
+    buckets = Array(dim).fill(0);
+    groupFn = function(s){ return new Date(s.ts).getDate()-1; };
+    labelFn = function(i){ return (i+1)%5===1 ? (i+1)+'': ''; };
+  } else {
+    title   = 'Ventas por mes';
+    buckets = Array(12).fill(0);
+    var months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    groupFn = function(s){ return new Date(s.ts).getMonth(); };
+    labelFn = function(i){ return months[i]; };
+  }
+
+  sales.forEach(function(s){
+    var idx = groupFn(s);
+    if (idx>=0 && idx<buckets.length) buckets[idx] += s.total;
+  });
+
+  var maxVal = Math.max.apply(null, buckets) || 1;
+  var totalVal = buckets.reduce(function(a,b){ return a+b; }, 0);
+  document.getElementById('chart-title').textContent = title;
+  document.getElementById('chart-total').textContent = 'Total: ' + fmtFull(totalVal);
+
+  // Labels Y
+  var ySteps = 4;
+  document.getElementById('chart-labels-y').innerHTML = Array(ySteps+1).fill(0).map(function(_,i){
+    var v = Math.round(maxVal * (ySteps-i) / ySteps);
+    return '<span>' + (v >= 1000 ? (v/1000).toFixed(v%1000?1:0)+'k' : v) + '</span>';
+  }).join('');
+
+  // Grid lines
+  document.getElementById('chart-grid').innerHTML = Array(ySteps+1).fill(0).map(function(){ return '<div class="chart-grid-line"></div>'; }).join('');
+
+  // Bars
+  var accent = (state.config||{}).accent || '#2D6A4F';
+  document.getElementById('chart-bars').innerHTML = buckets.map(function(val,i){
+    var h   = Math.round((val/maxVal)*100);
+    var lbl = labelFn(i) || '';
+    var tip = val ? fmtFull(val) : '—';
+    return '<div class="chart-bar-wrap">' +
+      '<div class="bar-tip">' + (lbl?lbl+': ':'') + tip + '</div>' +
+      '<div class="chart-bar" style="height:' + h + '%;background:' + (val?accent:'var(--border)') + '"></div>' +
+      (lbl ? '<div class="chart-x-label">' + lbl + '</div>' : '') +
+    '</div>';
+  }).join('');
+}
+
+/* ════════════════════════════
+   CATEGORÍAS
+════════════════════════════ */
+function renderCats() {
+  var sales = periodSales();
+  var cats  = state.categories || [];
+  var prods = state.products   || [];
+  var map   = {};
+
+  sales.forEach(function(s){
+    s.items.forEach(function(i){
+      var p   = prods.find(function(x){ return x.name===i.name; });
+      var cat = p && p.catId ? cats.find(function(c){ return c.id===p.catId; }) : null;
+      var key = cat ? cat.id : '__none__';
+      var col = cat ? cat.color : '#ccc';
+      var nm  = cat ? cat.name : 'Sin categoría';
+      if (!map[key]) map[key] = { name:nm, color:col, revenue:0, qty:0 };
+      map[key].revenue += i.price*i.qty;
+      map[key].qty     += i.qty;
+    });
+  });
+
+  var list = Object.values(map).sort(function(a,b){ return b.revenue-a.revenue; });
+  var total = list.reduce(function(a,c){ return a+c.revenue; },0) || 1;
+  var el = document.getElementById('cats-breakdown');
+
+  if (!list.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:20px 0;text-align:center">Sin datos en este período</div>';
+    return;
+  }
+
+  el.innerHTML = list.map(function(c){
+    var pct = Math.round(c.revenue/total*100);
+    return '<div class="cat-row">' +
+      '<div class="cat-dot" style="background:'+c.color+'"></div>' +
+      '<div class="cat-info">' +
+        '<div class="cat-name">' + c.name + '</div>' +
+        '<div style="height:4px;background:var(--border);border-radius:2px;margin-top:4px;overflow:hidden">' +
+          '<div style="height:100%;width:'+pct+'%;background:'+c.color+';opacity:.8;border-radius:2px"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="cat-rev">' + fmtFull(c.revenue) + '</div>' +
+        '<div class="cat-pct">' + pct + '%</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* ════════════════════════════
+   TOP PRODUCTOS
+════════════════════════════ */
+function renderTopProds() {
+  var sales  = periodSales();
+  var prodMap = {};
+  sales.forEach(function(s){
+    s.items.forEach(function(i){
+      if (!prodMap[i.name]) prodMap[i.name] = { qty:0, revenue:0 };
+      prodMap[i.name].qty     += i.qty;
+      prodMap[i.name].revenue += i.price*i.qty;
+    });
+  });
+
+  var list   = Object.keys(prodMap).map(function(n){ return { name:n, qty:prodMap[n].qty, revenue:prodMap[n].revenue }; })
+                .sort(function(a,b){ return b.revenue-a.revenue; }).slice(0,10);
+  var maxRev = list.length ? list[0].revenue : 1;
+  var el     = document.getElementById('top-prods');
+
+  if (!list.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:20px 0;text-align:center">Sin datos en este período</div>';
+    return;
+  }
+
+  el.innerHTML = list.map(function(p,i){
+    var pct = Math.round(p.revenue/maxRev*100);
+    return '<div class="prod-row">' +
+      '<div class="prod-rank ' + (i<3?'top':'') + '">' + (i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)) + '</div>' +
+      '<div class="prod-info">' +
+        '<div class="prod-name">' + p.name + '</div>' +
+        '<div class="prod-bar-wrap"><div class="prod-bar-fill" style="width:'+pct+'%"></div></div>' +
+      '</div>' +
+      '<div class="prod-stats">' +
+        '<div class="prod-rev">' + fmtFull(p.revenue) + '</div>' +
+        '<div class="prod-qty">' + p.qty + ' und</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* ════════════════════════════
+   HEATMAP POR HORA
+════════════════════════════ */
+function renderHeatmap() {
+  var sales   = periodSales();
+  var hours   = Array(24).fill(0);
+  sales.forEach(function(s){ hours[new Date(s.ts).getHours()] += s.total; });
+  var maxH    = Math.max.apply(null, hours) || 1;
+  var accent  = (state.config||{}).accent || '#2D6A4F';
+
+  document.getElementById('heatmap').innerHTML = hours.map(function(v, i){
+    var intensity = v ? Math.max(.2, v/maxH) : 0;
+    var bg = v ? accent : 'var(--border)';
+    var opacity = v ? intensity : 1;
+    return '<div class="heat-cell" style="background:'+bg+';opacity:'+opacity+'" title="'+i+'h: '+(v?fmtFull(v):'—')+'"></div>';
+  }).join('');
+
+  document.getElementById('heatmap-labels').innerHTML = hours.map(function(_,i){
+    return '<div class="heat-label">' + (i%4===0?i+'h':'') + '</div>';
+  }).join('');
+}
+
+/* ════════════════════════════
+   TABLA DE VENTAS
+════════════════════════════ */
+function renderSalesTable() {
+  var q      = document.getElementById('search-sales').value.toLowerCase().trim();
+  var sort   = document.getElementById('sort-sales').value;
+  var sales  = periodSales();
+
+  if (q) {
+    sales = sales.filter(function(s){
+      return s.client.toLowerCase().includes(q) ||
+             s.items.some(function(i){ return i.name.toLowerCase().includes(q); });
+    });
+  }
+
+  // Ordenar
+  sales = sales.slice().sort(function(a,b){
+    if (sort==='newest')  return b.ts-a.ts;
+    if (sort==='oldest')  return a.ts-b.ts;
+    if (sort==='highest') return b.total-a.total;
+    if (sort==='lowest')  return a.total-b.total;
+    return 0;
+  });
+
+  var totalPages = Math.max(1, Math.ceil(sales.length/PAGE_SIZE));
+  if (_page > totalPages) _page = totalPages;
+  var paged = sales.slice((_page-1)*PAGE_SIZE, _page*PAGE_SIZE);
+
+  var tbody = document.getElementById('sales-tbody');
+  var empty = document.getElementById('sales-empty');
+
+  if (!paged.length) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = paged.map(function(s, i){
+      var idx    = (_page-1)*PAGE_SIZE + i + 1;
+      var items  = s.items.map(function(it){ return it.qty+'× '+it.name; }).join(', ');
+      var status = s.status === 'guardado'
+        ? '<span class="badge badge-save">Guardado</span>'
+        : '<span class="badge badge-ok">Cobrado</span>';
+      return '<tr>' +
+        '<td style="color:var(--text3);font-family:var(--mono)">' + idx + '</td>' +
+        '<td style="font-weight:500">' + s.client + '</td>' +
+        '<td style="font-family:var(--mono);font-size:11px;color:var(--text3)">' + s.date + '</td>' +
+        '<td style="color:var(--text2);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+items+'">' + items + '</td>' +
+        '<td style="font-family:var(--mono)">' + fmtFull(s.pago||0) + '</td>' +
+        '<td style="font-family:var(--mono);color:#16a34a">' + fmtFull(s.change||0) + '</td>' +
+        '<td style="font-family:var(--mono);font-weight:700;color:var(--accent2)">' + fmtFull(s.total) + '</td>' +
+        '<td>' + status + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  // Paginación
+  var pagEl = document.getElementById('sales-pagination');
+  if (totalPages <= 1) {
+    pagEl.innerHTML = '<span style="font-size:12px;color:var(--text3)">' + sales.length + ' transacciones</span>';
+  } else {
+    pagEl.innerHTML =
+      '<span style="font-size:12px;color:var(--text3)">' + sales.length + ' transacciones · Página ' + _page + ' de ' + totalPages + '</span>' +
+      '<div style="display:flex;gap:4px">' +
+        '<button onclick="goPage(1)" style="'+pgBtn()+'" ' + (_page<=1?'disabled':'') + '>«</button>' +
+        '<button onclick="goPage(' + (_page-1) + ')" style="'+pgBtn()+'" ' + (_page<=1?'disabled':'') + '>‹</button>' +
+        '<button onclick="goPage(' + (_page+1) + ')" style="'+pgBtn()+'" ' + (_page>=totalPages?'disabled':'') + '>›</button>' +
+        '<button onclick="goPage(' + totalPages + ')" style="'+pgBtn()+'" ' + (_page>=totalPages?'disabled':'') + '>»</button>' +
+      '</div>';
+  }
+}
+
+function pgBtn() {
+  return 'padding:4px 10px;border-radius:4px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--mono);font-size:12px;cursor:pointer';
+}
+
+function goPage(p) {
+  _page = p;
+  renderSalesTable();
+  window.scrollTo(0, document.body.scrollHeight);
+}
+
+/* ════════════════════════════
+   EXPORTAR CSV
+════════════════════════════ */
+function exportCSV() {
+  var sales = periodSales();
+  if (!sales.length) return toast('Sin ventas para exportar', 'err');
+
+  var rows = [['ID','Cliente','Fecha','Productos','Total','Recibido','Cambio','Estado']];
+  sales.forEach(function(s){
+    rows.push([
+      s.id,
+      '"' + s.client + '"',
+      '"' + s.date + '"',
+      '"' + s.items.map(function(i){ return i.qty+'x '+i.name; }).join('; ') + '"',
+      s.total,
+      s.pago||0,
+      s.change||0,
+      s.status||'cobrado'
+    ]);
+  });
+
+  var csv  = rows.map(function(r){ return r.join(','); }).join('\n');
+  var blob = new Blob(['\ufeff'+csv], { type:'text/csv;charset=utf-8;' });
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'ventas_' + _period + '_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('CSV exportado', 'ok');
+}
+
+/* ════════════════════════════
+   INIT + AUTO-REFRESH
+════════════════════════════ */
+renderAll();
+
+// Auto-refrescar cada 30s por si la caja registra nuevas ventas
+setInterval(function(){
+  renderAll();
+}, 30000);
+
+// También refrescar al volver al tab
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden) renderAll();
+});
+</script>
+</body>
+</html>
